@@ -24,6 +24,8 @@ export interface IFormSubmission extends Document {
   cvUrl?: string;
   resumeAs?: string;
   notes?: string;
+  currentAndExpectedSalary?: string;
+  whenCanYouJoin?: string;
 
   // Contact Fields
   subject?: string;
@@ -129,6 +131,8 @@ const FormSubmissionSchema = new Schema<IFormSubmission>(
     cvUrl: { type: String },
     resumeAs: { type: String },
     notes: { type: String },
+    currentAndExpectedSalary: { type: String },
+    whenCanYouJoin: { type: String },
 
     // Contact
     subject: { type: String },

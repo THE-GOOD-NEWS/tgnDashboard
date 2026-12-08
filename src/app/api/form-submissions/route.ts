@@ -36,6 +36,7 @@ export async function GET(req: Request) {
     const allowedFilterFields = [
       "resumeAs",
       "experience",
+      "interestedFields",
       "subject",
       "industry",
       "businessName",

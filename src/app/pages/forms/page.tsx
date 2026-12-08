@@ -30,6 +30,8 @@ type FormSubmission = {
   cvUrl?: string;
   resumeAs?: string;
   notes?: string;
+  currentAndExpectedSalary?: string;
+  whenCanYouJoin?: string;
   subject?: string;
   message?: string;
   businessName?: string;
@@ -155,9 +157,12 @@ export default function FormsPage() {
           label: "Second Interest",
           compute: (s) => s.interestedFields?.[1] || "",
         },
-        { key: "experience", label: "Experience" },
         { key: "workStyle", label: "Work Style" },
         { key: "cvUrl", label: "CV Link" },
+        { key: "portfolioUrl", label: "Portfolio Link" },
+        { key: "currentAndExpectedSalary", label: "Current & Expected Salary" },
+        { key: "whenCanYouJoin", label: "When Can You Join?" },
+        { key: "experience", label: "Experience" },
         { key: "notes", label: "Notes" },
       ];
     }
@@ -823,16 +828,6 @@ export default function FormsPage() {
               </div>
               <div className="mb-3">
                 <label className="mb-1 block text-sm font-medium">
-                  Experience
-                </label>
-                <input
-                  value={current.experience || ""}
-                  readOnly
-                  className="w-full rounded border p-2"
-                />
-              </div>
-              <div className="mb-3">
-                <label className="mb-1 block text-sm font-medium">
                   Work Style
                 </label>
                 <input
@@ -841,6 +836,68 @@ export default function FormsPage() {
                   className="w-full rounded border p-2"
                 />
               </div>
+              <div className="mb-3">
+                <label className="mb-1 block text-sm font-medium">
+                  Portfolio Link
+                </label>
+                {current.portfolioUrl ? (
+                  <a
+                    href={current.portfolioUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-sm text-blue-600 underline break-all"
+                  >
+                    {current.portfolioUrl}
+                  </a>
+                ) : (
+                  <p className="text-sm text-gray-500">No Portfolio Link</p>
+                )}
+              </div>
+              <div className="mb-3">
+                <label className="mb-1 block text-sm font-medium">
+                  Current & Expected Salary
+                </label>
+                <input
+                  value={current.currentAndExpectedSalary || ""}
+                  readOnly
+                  className="w-full rounded border p-2"
+                />
+              </div>
+              <div className="mb-3">
+                <label className="mb-1 block text-sm font-medium">
+                  When can you join?
+                </label>
+                <input
+                  value={current.whenCanYouJoin || ""}
+                  readOnly
+                  className="w-full rounded border p-2"
+                />
+              </div>
+              {current.experience ? (
+                <div className="mb-3">
+                  <label className="mb-1 block text-sm font-medium">
+                    Experience (Legacy)
+                  </label>
+                  <input
+                    value={current.experience}
+                    readOnly
+                    className="w-full rounded border p-2"
+                  />
+                </div>
+              ) : null}
+              {current.notes ? (
+                <div className="mb-3">
+                  <label className="mb-1 block text-sm font-medium">
+                    Notes (Legacy)
+                  </label>
+                  <textarea
+                    value={current.notes}
+                    readOnly
+                    className="w-full rounded border p-2"
+                    rows={3}
+                  />
+                </div>
+              ) : null}
             </>
           ) : (
             <>
@@ -863,7 +920,6 @@ export default function FormsPage() {
                   className="w-full rounded border p-2"
                 />
               </div>
-              {renderField("experience", "Experience")}
               <div className="mb-3">
                 <label className="mb-1 block text-sm font-medium">
                   Work Style
@@ -896,7 +952,11 @@ export default function FormsPage() {
                 </div>
               ) : null}
               {renderField("resumeAs", "Resume As")}
-              {renderField("notes", "Notes", "textarea")}
+              {renderField("portfolioUrl", "Portfolio Link")}
+              {renderField("currentAndExpectedSalary", "Current & Expected Salary")}
+              {renderField("whenCanYouJoin", "When can you join?")}
+              {current.experience ? renderField("experience", "Experience (Legacy)") : null}
+              {current.notes ? renderField("notes", "Notes (Legacy)", "textarea") : null}
             </>
           )}
         </>
@@ -2085,11 +2145,11 @@ export default function FormsPage() {
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-medium text-gray-500">Experience</label>
+                      <label className="mb-1 block text-xs font-medium text-gray-500">Interested Field</label>
                       <input
-                        value={extraFilters.experience || ""}
-                        onChange={(e) => setExtraFilters({ ...extraFilters, experience: e.target.value })}
-                        placeholder="Filter by experience..."
+                        value={extraFilters.interestedFields || ""}
+                        onChange={(e) => setExtraFilters({ ...extraFilters, interestedFields: e.target.value })}
+                        placeholder="Filter by field (e.g. accountant, legal)..."
                         className="w-full rounded border px-3 py-2 text-sm"
                       />
                     </div>
@@ -2273,7 +2333,14 @@ export default function FormsPage() {
                   <SortableHeader label="Status" sortKey="status" />
                   <SortableHeader label="Name" sortKey="name" />
                   <SortableHeader label="Email" sortKey="email" />
-                  {filterType === "join_team" && <SortableHeader label="Role" sortKey="resumeAs" />}
+                  {filterType === "join_team" && (
+                    <>
+                      <SortableHeader label="Role" sortKey="resumeAs" />
+                      <th className="border p-2">Portfolio</th>
+                      <th className="border p-2">Salary</th>
+                      <th className="border p-2">Can Join</th>
+                    </>
+                  )}
                   {filterType === "partner" && <th className="border p-2">Products</th>}
                   {filterType === "join_good_project" && (
                     <>
@@ -2325,7 +2392,27 @@ export default function FormsPage() {
                       </td>
                       <td className="border p-2">{item.name || "-"}</td>
                       <td className="border p-2">{item.email || "-"}</td>
-                      {filterType === "join_team" && <td className="border p-2">{item.resumeAs || "-"}</td>}
+                      {filterType === "join_team" && (
+                        <>
+                          <td className="border p-2">{item.resumeAs || "-"}</td>
+                          <td className="border p-2">
+                            {item.portfolioUrl ? (
+                              <a
+                                href={item.portfolioUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-blue-600 underline text-sm"
+                              >
+                                Link
+                              </a>
+                            ) : (
+                              "-"
+                            )}
+                          </td>
+                          <td className="border p-2">{item.currentAndExpectedSalary || "-"}</td>
+                          <td className="border p-2">{item.whenCanYouJoin || "-"}</td>
+                        </>
+                      )}
                       {filterType === "partner" && (
                         <td
                           className="border p-2 max-w-xs truncate"
