@@ -4074,7 +4074,7 @@ export default function WorkshopsPage() {
                   <div className="flex flex-col gap-1 mb-3">
                     <span className="font-bold text-sm text-black dark:text-white">Fixed / Mandatory Workshops</span>
                     <span className="text-xs text-gray-500">
-                      Workshops checked here are automatically included and locked in the package. They count towards the user's total allowed ({currentPkg.maxWorkshops ?? 1}).
+                      Workshops checked here are automatically included and locked in the package. They count towards the user&apos;s total allowed ({currentPkg.maxWorkshops ?? 1}).
                     </span>
                   </div>
                   <div className="space-y-2 max-h-40 overflow-y-auto pr-2 custom-scrollbar">
