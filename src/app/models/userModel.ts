@@ -31,7 +31,7 @@ const UserSchema = new Schema<IUser>(
       required: true,
       unique: false,
       trim: true,
-      minlength: 3,
+      minlength: 2,
     },
     firstName: {
       type: String,
