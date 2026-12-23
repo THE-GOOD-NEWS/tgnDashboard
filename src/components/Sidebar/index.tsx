@@ -11,6 +11,7 @@ import useLocalStorage from "@/hooks/useLocalStorage";
 import { BsHandbag } from "react-icons/bs";
 import { GiClothes, GiThreeFriends } from "react-icons/gi";
 import { BiMailSend } from "react-icons/bi";
+import { FiBell } from "react-icons/fi";
 import { MdOutlineLoyalty, MdPlaylistPlay, MdOutlineWorkspaces } from "react-icons/md";
 import { IoStarSharp } from "react-icons/io5";
 
@@ -211,6 +212,11 @@ const menuGroups = [
         icon: <BiMailSend />,
         label: "Newsletters",
         route: "/pages/newsletters",
+      },
+      {
+        icon: <FiBell />,
+        label: "Notifications",
+        route: "/pages/notifications",
       },
       {
         icon: (

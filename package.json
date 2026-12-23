@@ -16,6 +16,7 @@
     "@material-tailwind/react": "^2.1.10",
     "@types/nodemailer": "^7.0.11",
     "@types/qrcode": "^1.5.6",
+    "@types/web-push": "^3.6.4",
     "@uploadthing/react": "^7.3.0",
     "apexcharts": "^4.5.0",
     "axios": "^1.7.9",
@@ -49,6 +50,7 @@
     "sharp": "^0.35.4",
     "sweetalert2": "^11.15.10",
     "uploadthing": "^7.5.2",
+    "web-push": "^4.0.0",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
