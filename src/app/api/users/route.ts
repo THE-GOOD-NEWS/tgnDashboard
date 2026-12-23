@@ -3,6 +3,12 @@ import UserModel from "@/app/models/userModel";
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import subscriptionsModel from "@/app/models/subscriptionsModel";
+import RoleModel from "@/app/models/roleModel";
+import {
+  getCurrentUserAccess,
+  normalizeRoleKey,
+  writeAuditLog,
+} from "@/lib/permissions";
 
 const loadDB = async () => {
   await ConnectDB();
@@ -135,6 +141,50 @@ export async function PUT(request: Request) {
       delete updateData.password;
     }
 
+    // Protect role changes: only users with users:manage (or CEO) can change roles
+    const existingTarget = await UserModel.findById(userId).select("role email username");
+    if (!existingTarget) {
+      return errorResponse("User not found", 404);
+    }
+
+    const currentRoleKey = normalizeRoleKey(existingTarget.role);
+    let roleChangeLog: { fromRole: string; toRole: string; actor: any } | null = null;
+
+    if (typeof updateData.role === "string" && updateData.role.trim() !== "") {
+      const nextRoleKey = normalizeRoleKey(updateData.role);
+      if (nextRoleKey !== currentRoleKey) {
+        const actor = await getCurrentUserAccess(request);
+        const canManage =
+          actor &&
+          (actor.role === "ceo" || actor.permissions.includes("users:manage"));
+
+        if (!canManage) {
+          return errorResponse("Forbidden: you are not authorized to change user roles", 403);
+        }
+
+        if (
+          actor.role !== "ceo" &&
+          (currentRoleKey === "ceo" || nextRoleKey === "ceo")
+        ) {
+          return errorResponse("Forbidden: only the CEO can modify or assign the CEO role", 403);
+        }
+
+        if (nextRoleKey !== "customer") {
+          const roleExists = await RoleModel.exists({ key: nextRoleKey });
+          if (!roleExists) {
+            return errorResponse(`Role '${nextRoleKey}' does not exist`, 400);
+          }
+        }
+
+        updateData.role = nextRoleKey;
+        roleChangeLog = { fromRole: currentRoleKey, toRole: nextRoleKey, actor };
+      } else {
+        updateData.role = currentRoleKey;
+      }
+    } else {
+      delete updateData.role;
+    }
+
     const updatedUser = await UserModel.findByIdAndUpdate(userId, updateData, {
       new: true,
       runValidators: true,
@@ -142,6 +192,21 @@ export async function PUT(request: Request) {
 
     if (!updatedUser) {
       return errorResponse("User not found", 404);
+    }
+
+    if (roleChangeLog) {
+      await writeAuditLog({
+        actor: roleChangeLog.actor,
+        action: "USER_ROLE_CHANGED",
+        targetType: "user",
+        targetId: updatedUser._id.toString(),
+        targetLabel: updatedUser.email || updatedUser.username,
+        details: `Changed role for ${updatedUser.email || updatedUser.username} from '${roleChangeLog.fromRole}' to '${roleChangeLog.toRole}' (via Users page)`,
+        metadata: {
+          fromRole: roleChangeLog.fromRole,
+          toRole: roleChangeLog.toRole,
+        },
+      });
     }
 
     return successResponse(updatedUser);

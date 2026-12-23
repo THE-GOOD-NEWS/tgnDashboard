@@ -31,10 +31,22 @@ export default function LoginPage() {
 
       if (response.status === 200) {
         const userRole = response.data?.user?.role;
-        if (userRole && typeof window !== "undefined") {
-          localStorage.setItem("userRole", userRole);
+        const userPermissions = response.data?.user?.permissions;
+        if (typeof window !== "undefined") {
+          if (userRole) localStorage.setItem("userRole", userRole);
+          if (Array.isArray(userPermissions)) {
+            localStorage.setItem(
+              "userPermissions",
+              JSON.stringify(userPermissions)
+            );
+          } else {
+            localStorage.removeItem("userPermissions");
+          }
         }
-        if (userRole === "guestWriter") {
+        const redirectTo = response.data?.redirectTo;
+        if (redirectTo) {
+          router.push(redirectTo);
+        } else if (userRole === "guestWriter" || userRole === "guest_writer") {
           router.push("/pages/articles");
         } else {
           router.push("/");
@@ -72,7 +84,7 @@ export default function LoginPage() {
                 type="text"
                 required
                 className="relative block w-full appearance-none rounded-none rounded-t-md border border-gray-300 px-3 py-2 text-gray-900 placeholder-gray-500 focus:z-10 focus:border-primary focus:outline-none focus:ring-primary sm:text-sm"
-                placeholder="Username"
+                placeholder="Username or Email"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={loading}

@@ -8,7 +8,9 @@ export interface IUser extends Document {
   username: string;
   email: string;
   password: string;
-  role: "admin" | "moderator" | "customer" | "guestWriter";
+  role: string;
+  extraPermissions?: string[];
+  deniedPermissions?: string[];
   emailVerified?: boolean;
   firstName?: string;
   lastName?: string;
@@ -29,7 +31,7 @@ const UserSchema = new Schema<IUser>(
       required: true,
       unique: false,
       trim: true,
-      minlength: 3,
+      minlength: 2,
     },
     firstName: {
       type: String,
@@ -61,6 +63,15 @@ const UserSchema = new Schema<IUser>(
       type: String,
       default: "customer",
       required: false,
+      trim: true,
+    },
+    extraPermissions: {
+      type: [String],
+      default: [],
+    },
+    deniedPermissions: {
+      type: [String],
+      default: [],
     },
     // isSubscribed: {
     //   type: Boolean,

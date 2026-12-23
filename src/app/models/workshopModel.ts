@@ -23,6 +23,22 @@ export interface IAttendance {
   checkedInAt?: Date;
 }
 
+export type WorkshopCostType =
+  | "total"
+  | "per_attendee_fixed"
+  | "per_attendee_percentage";
+
+export interface IWorkshopCost {
+  type: WorkshopCostType;
+  amount: number;
+  notes?: string;
+}
+
+export interface IWorkshopExtraCost {
+  cost: number;
+  notes?: string;
+}
+
 // ─── Workshop document ────────────────────────────────────────────────────────
 export interface IWorkshop extends Document {
   title: string;
@@ -41,6 +57,8 @@ export interface IWorkshop extends Document {
   endDate: Date;
   price: number;
   slots: number;
+  cost?: IWorkshopCost;
+  extraCost?: IWorkshopExtraCost;
   attendance: IAttendance[];
   availableSessions: ISession[];
   visits: number;
@@ -105,6 +123,19 @@ const WorkshopSchema = new Schema<IWorkshop>(
     endDate: { type: Date, required: true },
     price: { type: Number, required: true, min: 0, default: 0 },
     slots: { type: Number, required: true, min: 0, default: 0 },
+    cost: {
+      type: {
+        type: String,
+        enum: ["total", "per_attendee_fixed", "per_attendee_percentage"],
+        default: "total",
+      },
+      amount: { type: Number, min: 0, default: 0 },
+      notes: { type: String, trim: true, default: "" },
+    },
+    extraCost: {
+      cost: { type: Number, min: 0, default: 0 },
+      notes: { type: String, trim: true, default: "" },
+    },
     attendance: { type: [AttendanceSchema], default: [] },
     availableSessions: { type: [SessionSchema], default: [] },
     notes: { type: String },

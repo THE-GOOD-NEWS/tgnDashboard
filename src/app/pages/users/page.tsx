@@ -32,6 +32,47 @@ const UsersPage = () => {
   const [newUsername, setNewUsername] = useState<string>("");
   const [editImageURL, setEditImageURL] = useState<string>("");
 
+  // Dynamic RBAC roles & current actor permissions
+  const [availableRoles, setAvailableRoles] = useState<
+    { key: string; label: string }[]
+  >([]);
+  const [canManageRoles, setCanManageRoles] = useState(false);
+  const [actorRole, setActorRole] = useState("");
+
+  const normalizeRole = (role?: string | null) => {
+    const r = (role || "customer").trim().toLowerCase();
+    return r === "guestwriter" ? "guest_writer" : r;
+  };
+
+  useEffect(() => {
+    axios
+      .get("/api/admin/users?scope=team")
+      .then((res) => {
+        if (Array.isArray(res.data?.roles)) {
+          setAvailableRoles(res.data.roles);
+        }
+        setCanManageRoles(Boolean(res.data?.canManageUsers));
+        setActorRole(res.data?.actorRole || "");
+      })
+      .catch(() => {
+        // Fallback to /api/auth/me if user lacks users:view
+        axios
+          .get("/api/auth/me")
+          .then((res) => {
+            const u = res.data?.user;
+            if (u) {
+              setActorRole(u.role || "");
+              setCanManageRoles(
+                u.role === "ceo" ||
+                (Array.isArray(u.permissions) &&
+                  u.permissions.includes("users:manage"))
+              );
+            }
+          })
+          .catch(() => { });
+      });
+  }, []);
+
   // Compress images before upload (UploadThing hook)
   const beforeUploadCompress = async (files: File[]) => {
     const processed = await Promise.all(
@@ -183,10 +224,10 @@ const UsersPage = () => {
                           <div className="flex h-8 w-8 items-center justify-center rounded-full border bg-gray-300 text-base font-bold text-gray-700">
                             {user.username
                               ? user.username
-                                  .split(" ")
-                                  .map((n) => n[0])
-                                  .join("")
-                                  .toUpperCase()
+                                .split(" ")
+                                .map((n) => n[0])
+                                .join("")
+                                .toUpperCase()
                               : "?"}
                           </div>
                         )}
@@ -390,12 +431,28 @@ const UsersPage = () => {
                 </div>
                 <div className="mb-4">
                   <label className="mb-1 block text-sm font-medium">Role</label>
-                  <select name="role" className="w-full rounded border p-2">
-                    <option value="customer">Customer</option>
-                    <option value="guestWriter">Guest Writer</option>
-                    {/* <option value="moderator">Moderator</option> */}
-                    <option value="admin">Admin</option>
-                  </select>
+                  {canManageRoles ? (
+                    <select
+                      name="role"
+                      defaultValue="customer"
+                      className="w-full rounded border p-2"
+                    >
+                      <option value="customer">Customer</option>
+                      {availableRoles.map((r) => (
+                        <option
+                          key={r.key}
+                          value={r.key}
+                          disabled={r.key === "ceo" && actorRole !== "ceo"}
+                        >
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="w-full rounded border bg-gray-50 p-2 text-sm text-gray-600">
+                      Customer (role assignment requires authorization)
+                    </div>
+                  )}
                 </div>
                 {/* <div className="mb-4">
                   <label className="mb-1 block text-sm font-medium">
@@ -448,19 +505,27 @@ const UsersPage = () => {
                   const formData = new FormData(e.currentTarget);
                   const newPassword = formData.get("password") as string;
                   try {
+                    const selectedRoleKey = normalizeRole(selectedUser.role);
+                    const isAllowedToEditRole =
+                      canManageRoles &&
+                      (actorRole === "ceo" || selectedRoleKey !== "ceo");
+                    const roleVal = formData.get("role");
                     await axios.put(`/api/users?userId=${selectedUser._id}`, {
                       username: formData.get("username"),
                       email: formData.get("email"),
                       ...(newPassword && newPassword.trim() !== ""
                         ? { password: newPassword.trim() }
                         : {}),
-                      role: formData.get("role"),
+                      ...(isAllowedToEditRole && typeof roleVal === "string"
+                        ? { role: roleVal }
+                        : {}),
                       // isSubscribed: formData.get('subscription') === 'true',
                       emailVerified: formData.get("emailVerified") === "true",
                       firstName: formData.get("firstName"),
                       lastName: formData.get("lastName"),
                       imageURL: editImageURL || "",
                     });
+                    window.dispatchEvent(new Event("tgn-access-updated"));
                     setModalType(null);
                     // Refresh users list
                     const res = await axios.get(`/api/users?page=${page}`);
@@ -578,16 +643,53 @@ const UsersPage = () => {
                 </div>
                 <div className="mb-4">
                   <label className="mb-1 block text-sm font-medium">Role</label>
-                  <select
-                    name="role"
-                    defaultValue={selectedUser.role}
-                    className="w-full rounded border p-2"
-                  >
-                    <option value="customer">Customer</option>
-                    <option value="guestWriter">Guest Writer</option>
-                    {/* <option value="moderator">Moderator</option> */}
-                    <option value="admin">Admin</option>
-                  </select>
+                  {(() => {
+                    const currentKey = normalizeRole(selectedUser.role);
+                    const isAllowedToEditRole =
+                      canManageRoles &&
+                      (actorRole === "ceo" || currentKey !== "ceo");
+                    const roleMatch = availableRoles.find(
+                      (r) => r.key === currentKey
+                    );
+                    const hasCurrentInList =
+                      currentKey === "customer" || Boolean(roleMatch);
+
+                    if (!isAllowedToEditRole) {
+                      return (
+                        <div className="w-full rounded border bg-gray-50 p-2 text-sm font-medium text-gray-700">
+                          {roleMatch?.label || currentKey.toUpperCase()}
+                          <span className="ml-2 text-xs font-normal text-gray-500">
+                            (read-only — requires authorization)
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <select
+                        key={selectedUser._id}
+                        name="role"
+                        defaultValue={currentKey}
+                        className="w-full rounded border p-2"
+                      >
+                        <option value="customer">Customer</option>
+                        {availableRoles.map((r) => (
+                          <option
+                            key={r.key}
+                            value={r.key}
+                            disabled={r.key === "ceo" && actorRole !== "ceo"}
+                          >
+                            {r.label}
+                          </option>
+                        ))}
+                        {!hasCurrentInList && (
+                          <option value={currentKey}>
+                            {currentKey.toUpperCase()}
+                          </option>
+                        )}
+                      </select>
+                    );
+                  })()}
                 </div>
                 <div className="mb-4">
                   <label className="mb-1 block text-sm font-medium">

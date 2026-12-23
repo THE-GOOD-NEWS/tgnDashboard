@@ -26,11 +26,13 @@ import { LuNotebookPen } from "react-icons/lu";
 import { FiKey } from "react-icons/fi";
 
 import { TfiNotepad } from "react-icons/tfi";
+import { DollarSign, KeyRound, ShieldCheck, History } from "lucide-react";
 
 interface SidebarProps {
   sidebarOpen: boolean;
   setSidebarOpen: (arg: boolean) => void;
   userRole?: string | null;
+  permissions?: string[] | null;
 }
 
 const menuGroups = [
@@ -67,6 +69,7 @@ const menuGroups = [
         ),
         label: "Overview",
         route: "/",
+        requiredPermission: "overview:view",
       },
       // {
       //   icon: <GoPackage />,
@@ -125,21 +128,31 @@ const menuGroups = [
 
         label: "Articles",
         route: "/pages/articles",
+        requiredPermission: "articles:view",
       },
       {
         icon: <PiNewspaperClipping />,
         label: "Article Categories",
         route: "/pages/article-categories",
+        requiredPermission: "article_categories:manage",
       },
       {
         icon: <TfiNotepad />,
         label: "Forms",
         route: "/pages/forms",
+        requiredPermission: "forms:view",
       },
       {
         icon: <MdOutlineWorkspaces />,
         label: "Workshops",
         route: "/pages/workshops",
+        requiredPermission: "workshops:view",
+      },
+      {
+        icon: <DollarSign className="w-[18px] h-[18px]" />,
+        label: "Finance",
+        route: "/pages/finance",
+        requiredPermission: "finance:view",
       },
       // {
       //   icon: <RiCoupon3Line />,
@@ -173,45 +186,13 @@ const menuGroups = [
         ),
         label: "Users",
         route: "/pages/users",
+        requiredPermission: "users:view",
       },
-      // {
-      //   icon: <TiUserAddOutline />,
-      //   label: "Subscriptions",
-      //   route: "/pages/subscriptions",
-      // },
-      // {
-      //   icon: (
-      //     <svg
-      //       className="fill-current"
-      //       width="18"
-      //       height="18"
-      //       viewBox="0 0 24 24"
-      //     >
-      //       <path
-      //         d="M5 12H19M5 12L9 8M5 12L9 16"
-      //         stroke="currentColor"
-      //         strokeWidth="2"
-      //         strokeLinecap="round"
-      //         strokeLinejoin="round"
-      //         fill="none"
-      //       />
-      //       <path
-      //         d="M12 4V20M12 4L16 8M12 4L8 8"
-      //         stroke="currentColor"
-      //         strokeWidth="2"
-      //         strokeLinecap="round"
-      //         strokeLinejoin="round"
-      //         fill="none"
-      //       />
-      //     </svg>
-      //   ),
-      //   label: "Analytics",
-      //   route: "/pages/analytics/subscriptions",
-      // },
       {
         icon: <BiMailSend />,
         label: "Newsletters",
         route: "/pages/newsletters",
+        requiredPermission: "newsletters:view",
       },
       {
         icon: <FiBell />,
@@ -240,6 +221,25 @@ const menuGroups = [
         ),
         label: "Interactions",
         route: "/interactions",
+        requiredPermission: "interactions:view",
+      },
+      {
+        icon: <KeyRound className="w-[18px] h-[18px]" />,
+        label: "Roles & Permissions",
+        route: "/pages/roles",
+        requiredPermission: "roles:manage",
+      },
+      {
+        icon: <ShieldCheck className="w-[18px] h-[18px]" />,
+        label: "Team & Access",
+        route: "/pages/access",
+        requiredPermission: "users:view",
+      },
+      {
+        icon: <History className="w-[18px] h-[18px]" />,
+        label: "Audit Logs",
+        route: "/pages/audit-logs",
+        requiredPermission: "audit:view",
       },
       // {
       //   icon: <LiaShippingFastSolid />,
@@ -261,21 +261,23 @@ const menuGroups = [
   },
 ];
 
-const Sidebar = ({ sidebarOpen, setSidebarOpen, userRole }: SidebarProps) => {
+const Sidebar = ({ sidebarOpen, setSidebarOpen, userRole, permissions }: SidebarProps) => {
   const pathname = usePathname();
   const [pageName, setPageName] = useLocalStorage("selectedMenu", "dashboard");
 
-  const filteredMenuGroups = menuGroups.map((group) => {
-    if (userRole === "guestWriter") {
-      return {
-        ...group,
-        menuItems: group.menuItems.filter(
-          (item) => item.label === "Articles" || item.label === "Logout"
-        ),
-      };
-    }
-    return group;
-  });
+  const filteredMenuGroups = menuGroups.map((group) => ({
+    ...group,
+    menuItems: group.menuItems.filter((item: any) => {
+      if (item.label === "Logout") return true;
+      if ((userRole || "").toLowerCase() === "ceo") return true;
+      if (Array.isArray(permissions)) {
+        if (!item.requiredPermission) return true;
+        return permissions.includes(item.requiredPermission);
+      }
+      // Fail closed while permissions are loading to prevent flashing unauthorized tabs
+      return false;
+    }),
+  }));
 
   return (
     <ClickOutside onClick={() => setSidebarOpen(false)}>

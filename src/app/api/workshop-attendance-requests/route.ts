@@ -2,6 +2,7 @@ import WorkshopAttendanceRequestModel from "@/app/models/workshopAttendanceReque
 import WorkshopModel from "@/app/models/workshopModel";
 import { ConnectDB } from "@/config/db";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/permissions";
 
 const loadDB = async () => {
   await ConnectDB();
@@ -11,6 +12,10 @@ loadDB();
 // ─── GET /api/workshop-attendance-requests ──────────────────────────────────
 export async function GET(req: Request) {
   try {
+    const auth = await requirePermission("workshops:view", req);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const { searchParams } = new URL(req.url);
     const workshopId = searchParams.get("workshopId");
     const status = searchParams.get("status");

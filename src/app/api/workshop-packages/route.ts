@@ -1,6 +1,7 @@
 import WorkshopPackageModel from "@/app/models/workshopPackageModel";
 import { ConnectDB } from "@/config/db";
 import { NextResponse } from "next/server";
+import { requirePermission } from "@/lib/permissions";
 
 const loadDB = async () => {
   await ConnectDB();
@@ -9,6 +10,10 @@ loadDB();
 
 export async function GET(req: Request) {
   try {
+    const auth = await requirePermission("workshops:view", req);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const url = new URL(req.url);
     const search = url.searchParams.get("search");
     
@@ -34,6 +39,10 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   try {
+    const auth = await requirePermission("workshops:manage", req);
+    if (!auth.authorized) {
+      return NextResponse.json({ error: auth.error }, { status: auth.status });
+    }
     const data = await req.json();
     
     if (!data.slug && data.title) {

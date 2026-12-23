@@ -181,6 +181,15 @@ interface IWorkshop {
   endDate: string;
   price: number;
   slots: number;
+  cost?: {
+    type: "total" | "per_attendee_fixed" | "per_attendee_percentage";
+    amount: number;
+    notes?: string;
+  };
+  extraCost?: {
+    cost: number;
+    notes?: string;
+  };
   attendance: IAttendance[];
   availableSessions: ISession[];
   visits: number;
@@ -306,6 +315,15 @@ const emptyWorkshop = (): Partial<IWorkshop> => ({
   endDate: "",
   price: 0,
   slots: 0,
+  cost: {
+    type: "total",
+    amount: 0,
+    notes: "",
+  },
+  extraCost: {
+    cost: 0,
+    notes: "",
+  },
   attendance: [],
   availableSessions: [],
   notes: "",
@@ -2921,6 +2939,130 @@ export default function WorkshopsPage() {
                           />
                         </div>
                       </Field>
+                    </div>
+
+                    {/* Workshop Cost Configuration */}
+                    <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-3">
+                      <div>
+                        <p className="text-xs font-bold uppercase tracking-wider text-gray-700">
+                          Workshop Cost (for Finance Reports)
+                        </p>
+                        <p className="text-[11px] text-gray-500">
+                          Choose a flat total cost per workshop, a fixed amount
+                          per approved attendee, or a percentage of revenue.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <Field label="Cost Calculation Mode">
+                          <select
+                            value={current.cost?.type || "total"}
+                            disabled={isReadOnly}
+                            onChange={(e) =>
+                              setField("cost", {
+                                type: e.target.value as
+                                  | "total"
+                                  | "per_attendee_fixed"
+                                  | "per_attendee_percentage",
+                                amount: current.cost?.amount ?? 0,
+                                notes: current.cost?.notes ?? "",
+                              })
+                            }
+                            className={inputCls(isReadOnly)}
+                          >
+                            <option value="total">
+                              Total (Flat per workshop)
+                            </option>
+                            <option value="per_attendee_fixed">
+                              Fixed Amount per Attendee (EGP)
+                            </option>
+                            <option value="per_attendee_percentage">
+                              Percentage per Attendee (%)
+                            </option>
+                          </select>
+                        </Field>
+                        <Field
+                          label={
+                            current.cost?.type === "per_attendee_percentage"
+                              ? "Cost Percentage (%)"
+                              : "Cost Amount (EGP)"
+                          }
+                        >
+                          <input
+                            type="number"
+                            min={0}
+                            max={
+                              current.cost?.type === "per_attendee_percentage"
+                                ? 100
+                                : undefined
+                            }
+                            step="any"
+                            value={current.cost?.amount ?? 0}
+                            readOnly={isReadOnly}
+                            onChange={(e) =>
+                              setField("cost", {
+                                type: current.cost?.type || "total",
+                                amount: Math.max(0, Number(e.target.value)),
+                                notes: current.cost?.notes ?? "",
+                              })
+                            }
+                            className={inputCls(isReadOnly)}
+                          />
+                        </Field>
+                        <Field label="Cost Notes (optional)">
+                          <input
+                            type="text"
+                            placeholder="e.g. Instructor fee + venue"
+                            value={current.cost?.notes ?? ""}
+                            readOnly={isReadOnly}
+                            onChange={(e) =>
+                              setField("cost", {
+                                type: current.cost?.type || "total",
+                                amount: current.cost?.amount ?? 0,
+                                notes: e.target.value,
+                              })
+                            }
+                            className={inputCls(isReadOnly)}
+                          />
+                        </Field>
+                      </div>
+
+                      <div className="h-px w-full bg-gray-200 my-1" />
+
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <Field label="Extra Cost (EGP)">
+                          <input
+                            type="number"
+                            min={0}
+                            step="any"
+                            value={current.extraCost?.cost ?? 0}
+                            readOnly={isReadOnly}
+                            onChange={(e) =>
+                              setField("extraCost", {
+                                cost: Math.max(0, Number(e.target.value)),
+                                notes: current.extraCost?.notes ?? "",
+                              })
+                            }
+                            className={inputCls(isReadOnly)}
+                          />
+                        </Field>
+                        <div className="sm:col-span-2">
+                          <Field label="Extra Cost Notes (optional)">
+                            <input
+                              type="text"
+                              placeholder="e.g. Catering, printing, photography, equipment rental..."
+                              value={current.extraCost?.notes ?? ""}
+                              readOnly={isReadOnly}
+                              onChange={(e) =>
+                                setField("extraCost", {
+                                  cost: current.extraCost?.cost ?? 0,
+                                  notes: e.target.value,
+                                })
+                              }
+                              className={inputCls(isReadOnly)}
+                            />
+                          </Field>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="h-px w-full bg-stroke dark:bg-strokedark my-2"></div>
